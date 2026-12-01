@@ -135,7 +135,9 @@ async def amain(settings: Settings) -> None:
         manager=manager,
         on_state_changed=pinned.request_update,
     )
-    user = UserHandlers(subscribers=repos.subscribers, pushover=pushover)
+    user = UserHandlers(
+        subscribers=repos.subscribers, pushover=pushover, admin_ids=set(settings.admin_ids)
+    )
     dp = Dispatcher()
     dp.include_router(build_router(admin, user))
 

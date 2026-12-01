@@ -13,9 +13,9 @@ log = logging.getLogger(__name__)
 
 # Private-only commands (the group gets a "please DM me" reply for these).
 PRIVATE_ONLY_RE = (
-    r"^/(add[_-]account|accounts|remove[_-]account|subscribe|unsubscribe)(@\w+)?(\s|$)"
+    r"^/(add[_-]account|accounts|remove[_-]account|subscribe|unsubscribe|test[_-]push)"
+    r"(@\w+)?(\s|$)"
 )
-ADD_ACCOUNT_DASH_RE = r"^/add-account(@\w+)?(\s|$)"
 ACCOUNT_NAME_RE = re.compile(r"[A-Za-z0-9_-]{1,32}")
 
 
@@ -24,7 +24,7 @@ def is_private(message: Message) -> bool:
 
 
 def parse_args(text: str | None) -> list[str]:
-    """Arguments after the command word (works for /cmd, /cmd@bot and /add-account)."""
+    """Arguments after the command word (works for /cmd and /cmd@bot)."""
     if not text:
         return []
     return text.split()[1:]

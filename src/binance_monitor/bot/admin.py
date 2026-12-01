@@ -53,18 +53,18 @@ class AdminHandlers:
         log.warning("non-admin user %s tried /%s", user_id_of(message), command)
         await message.answer(NOT_ALLOWED)
 
-    # ------------------------------------------------------------------ /add_account
+    # ------------------------------------------------------------------ /add-account
 
     async def add_account(self, message: Message) -> None:
         # The message contains secrets: delete it first, whatever happens next.
         await safe_delete(message)
         if not self._is_admin(message):
-            await self._deny(message, "add_account")
+            await self._deny(message, "add-account")
             return
 
         args = parse_args(message.text)
         if len(args) != 3:
-            await message.answer("Usage: /add_account <name> <api_key> <secret>")
+            await message.answer("Usage: /add-account <name> <api_key> <secret>")
             return
         name, api_key, api_secret = args
         if not ACCOUNT_NAME_RE.fullmatch(name):
@@ -111,7 +111,7 @@ class AdminHandlers:
             return
         accounts = await self._repos.accounts.list_all()
         if not accounts:
-            await message.answer("No accounts yet. Use /add_account <name> <api_key> <secret>.")
+            await message.answer("No accounts yet. Use /add-account <name> <api_key> <secret>.")
             return
         lines = []
         for a in accounts:
@@ -121,15 +121,15 @@ class AdminHandlers:
             lines.append(line)
         await message.answer("\n".join(lines))
 
-    # ------------------------------------------------------------------ /remove_account
+    # ------------------------------------------------------------------ /remove-account
 
     async def remove_account(self, message: Message) -> None:
         if not self._is_admin(message):
-            await self._deny(message, "remove_account")
+            await self._deny(message, "remove-account")
             return
         args = parse_args(message.text)
         if len(args) != 1:
-            await message.answer("Usage: /remove_account <name>")
+            await message.answer("Usage: /remove-account <name>")
             return
         account = await self._repos.accounts.get_by_name(args[0])
         if account is None:

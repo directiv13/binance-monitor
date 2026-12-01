@@ -18,7 +18,7 @@ cp .env.example .env          # then edit it (see "Configuration")
 docker compose up --build
 ```
 
-Then DM the bot: `/add_account main <api_key> <secret>`.
+Then DM the bot: `/add-account main <api_key> <secret>`.
 
 ### Generate the encryption key
 
@@ -36,7 +36,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 2. **Create a supergroup with topics**: group settings → *Topics* → enable. Create (or pick) the topic the bot should post in.
 3. **Add the bot to the group and make it an administrator** with at least:
    - **Pin messages** (required for the pinned summary),
-   - **Delete messages** (lets it remove credentials if someone pastes `/add_account` into the group by mistake),
+   - **Delete messages** (lets it remove credentials if someone pastes `/add-account` into the group by mistake),
    - **Manage topics is not needed**.
 4. **`TELEGRAM_CHAT_ID`**: for a supergroup it is `-100` followed by the internal id. Open any message of the group in Telegram Web/Desktop and *Copy message link*; a link like `https://t.me/c/1234567890/2/15` means chat id `-1001234567890`.
 5. **`TELEGRAM_TOPIC_ID`** (`message_thread_id`): in the same kind of link the **second number** is the topic id (`.../c/1234567890/`**`2`**`/15` → `2`). For the topic's first message / the *General* topic the id is `1`. Alternative: send a message in the topic, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and read `message_thread_id` (stop the bot first, `getUpdates` conflicts with polling).
@@ -75,15 +75,15 @@ Only `.env.example` is committed. The app validates the config at startup and ex
 
 ## Commands
 
-All commands work **in private chat only**. In the group the bot only posts; if someone tries a private-only command there, it replies "Please DM me" (and deletes `/add_account` messages to protect the credentials).
+All commands work **in private chat only**. In the group the bot only posts; if someone tries a private-only command there, it replies "Please DM me" (and deletes `/add-account` messages to protect the credentials).
 
 ### Admin (user id must be in `ADMIN_IDS`)
 
 | Command | What it does |
 |---|---|
-| `/add_account <name> <api_key> <secret>` (also `/add-account …`) | Deletes your message immediately, validates the name (`[A-Za-z0-9_-]{1,32}`, unique), checks the credentials with a signed Binance call, stores them Fernet-encrypted and starts monitoring. If Binance rejects them, you get the Binance error and nothing is stored. The reply never contains the key or secret. |
+| `/add-account <name> <api_key> <secret>` | Deletes your message immediately, validates the name (`[A-Za-z0-9_-]{1,32}`, unique), checks the credentials with a signed Binance call, stores them Fernet-encrypted and starts monitoring. If Binance rejects them, you get the Binance error and nothing is stored. The reply never contains the key or secret. |
 | `/accounts` | Account names, status (`connected` / `error` / `connecting`) and when each was added |
-| `/remove_account <name>` | Stops the monitor and deletes the account's stored data |
+| `/remove-account <name>` | Stops the monitor and deletes the account's stored data |
 
 Non-admins get "not allowed" and the attempt is logged.
 
@@ -93,7 +93,8 @@ Non-admins get "not allowed" and the attempt is logged.
 |---|---|
 | `/subscribe <pushover_user_key>` | Validates the key with Pushover, then stores it (re-subscribing replaces the key) |
 | `/unsubscribe` | Removes the subscription (fine if there was none) |
-| `/start`, `/help` | Usage |
+| `/test-push` | Sends a test Pushover notification to your key. Replies "not subscribed" if you have no active subscription (nothing is sent) |
+| `/start`, `/help` | Usage. Admin commands are listed for admins only |
 
 ---
 
@@ -172,7 +173,7 @@ Verified against the current developer docs while building this (see the "Verifi
 ## Security
 
 - **Use read-only Binance API keys** (enable *Reading* only; never trading or withdrawals) **restricted to your VPS IP**. This service never places orders.
-- API keys and secrets are stored Fernet-encrypted; they are never logged (only masked as `abcd…wxyz` where shown at all), and the `/add_account` message is deleted before anything else happens.
+- API keys and secrets are stored Fernet-encrypted; they are never logged (only masked as `abcd…wxyz` where shown at all), and the `/add-account` message is deleted before anything else happens.
 - Admin commands only work in private chat and only for `ADMIN_IDS`.
 - `.env` and `*.db` are in `.gitignore` and `.dockerignore`. The container runs as a non-root user.
 

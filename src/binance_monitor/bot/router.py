@@ -10,7 +10,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
 
 from binance_monitor.bot.admin import AdminHandlers
-from binance_monitor.bot.filters import ADD_ACCOUNT_DASH_RE, PRIVATE_ONLY_RE, safe_delete
+from binance_monitor.bot.filters import PRIVATE_ONLY_RE, safe_delete
 from binance_monitor.bot.user import UserHandlers
 
 _ADD_RE = re.compile(r"^/add[_-]account(@\w+)?(\s|$)")
@@ -32,10 +32,10 @@ def build_router(admin: AdminHandlers, user: UserHandlers) -> Router:
     private.message.register(user.start, Command("help"))
     private.message.register(user.subscribe, Command("subscribe"))
     private.message.register(user.unsubscribe, Command("unsubscribe"))
-    private.message.register(admin.add_account, Command("add_account"))
-    private.message.register(admin.add_account, F.text.regexp(ADD_ACCOUNT_DASH_RE))
+    private.message.register(user.test_push, Command("test-push", "test_push"))
+    private.message.register(admin.add_account, Command("add-account", "add_account"))
     private.message.register(admin.accounts, Command("accounts"))
-    private.message.register(admin.remove_account, Command("remove_account"))
+    private.message.register(admin.remove_account, Command("remove-account", "remove_account"))
 
     group = Router(name="group")
     group.message.filter(F.chat.type != ChatType.PRIVATE)
