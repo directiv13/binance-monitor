@@ -153,7 +153,8 @@ Message: LONG · 5x
 - **Reconciliation** on every (re)connect and every `RECONCILE_SECONDS`: a fresh REST snapshot is diffed against the DB and anything missed is posted with `(detected on resync)`.
 - **Restarts do not re-post** existing orders/positions: state is persisted, and the very first snapshot of a newly added account is stored silently.
 - **One account failing never affects the others.** It is marked `error`, retried with exponential backoff + jitter, and the topic gets one warning when it goes down and one when it recovers.
-- **Pinned summary:** edits are debounced (≥ 3 s apart), skipped when unchanged, and if the text would exceed Telegram's 4096 characters it degrades gracefully (orders per symbol → compact positions → counts → whole accounts omitted) instead of cutting a line.
+- **Delivery is queued:** monitors never wait for Telegram. Messages are sent in order by a background worker; when several are waiting (a burst of order activity, or Telegram flood control), they are combined into as few Telegram messages as fit in 4096 characters. Pushover has its own queue, so Telegram delays never hold up a push. Transient Telegram network errors are retried (1 s, 2 s, 4 s).
+- **Pinned summary:** edits are debounced (≥ 10 s apart), retried after transient Telegram errors, skipped when unchanged, and if the text would exceed Telegram's 4096 characters it degrades gracefully (orders per symbol → compact positions → counts → whole accounts omitted) instead of cutting a line.
 
 ---
 

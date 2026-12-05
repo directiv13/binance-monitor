@@ -36,6 +36,7 @@ from binance_monitor.notify.telegram_publisher import TelegramPublisher
 log = logging.getLogger("binance_monitor")
 
 HEARTBEAT_INTERVAL = 15.0
+SHUTDOWN_DRAIN_SECONDS = 5.0
 
 
 def load_settings() -> Settings:
@@ -159,6 +160,7 @@ async def amain(settings: Settings) -> None:
 
         background = [
             asyncio.create_task(heartbeat_loop(settings.heartbeat_path), name="heartbeat"),
+            asyncio.create_task(notifier.run(), name="notifier"),
             asyncio.create_task(symbols.run(), name="symbols"),
             asyncio.create_task(pinned.run(), name="pinned"),
             asyncio.create_task(
@@ -171,6 +173,8 @@ async def amain(settings: Settings) -> None:
     finally:
         log.info("shutting down")
         await manager.stop_all()  # closes listenKeys; cancelling a monitor closes its WebSocket
+        if background:  # the notifier worker is running: deliver what is still queued
+            await notifier.drain(SHUTDOWN_DRAIN_SECONDS)
         for task in background:
             task.cancel()
         await asyncio.gather(*background, return_exceptions=True)

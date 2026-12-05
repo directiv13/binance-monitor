@@ -1,6 +1,9 @@
+import asyncio
 from datetime import UTC, datetime
+from typing import Any, cast
 
 import pytest
+from aiogram.exceptions import TelegramNetworkError
 
 from binance_monitor.binance.models import SymbolInfo
 from binance_monitor.db.repositories import Repositories
@@ -86,6 +89,35 @@ async def test_recreates_and_repins_when_message_was_deleted(
     await summary.update()
     assert len(pub.sent) == 2 and pub.pinned == [101, 102]
     assert await repos.kv.get(KV_KEY) == "102"
+
+
+async def test_run_retries_after_transient_network_error(
+    repos: Repositories, clock: list[datetime]
+) -> None:
+    class FlakyPublisher(FakePublisher):
+        def __init__(self) -> None:
+            super().__init__()
+            self.failures = 1
+
+        async def edit(self, message_id: int, text: str) -> None:
+            if self.failures:
+                self.failures -= 1
+                raise TelegramNetworkError(cast(Any, None), "connection reset by peer")
+            await super().edit(message_id, text)
+
+    await repos.accounts.create("main", "k", "s", None)
+    await repos.kv.set(KV_KEY, "55")
+    pub = FlakyPublisher()
+    task = asyncio.create_task(make(repos, pub, clock).run())
+    try:
+        for _ in range(200):  # no request_update(): the failure alone must trigger the retry
+            if pub.edits:
+                break
+            await asyncio.sleep(0.01)  # aiosqlite works in a thread: give it real time
+        assert pub.failures == 0 and [m for m, _ in pub.edits] == [55]
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 async def test_existing_message_id_survives_restart(

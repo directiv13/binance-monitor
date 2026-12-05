@@ -19,6 +19,9 @@ async def test_migrations_are_idempotent_and_versioned(tmp_path: Path) -> None:
     async with db.conn.execute("PRAGMA journal_mode") as cur:
         mode = await cur.fetchone()
     assert mode is not None and mode[0] == "wal"
+    async with db.conn.execute("PRAGMA journal_size_limit") as cur:
+        limit = await cur.fetchone()
+    assert limit is not None and limit[0] == 1024 * 1024
     await db.close()
 
 

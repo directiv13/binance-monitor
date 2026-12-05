@@ -8,6 +8,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Protocol
 
+from aiogram.exceptions import TelegramNetworkError, TelegramRetryAfter
+
 from binance_monitor.binance.models import SymbolInfo
 from binance_monitor.db.repositories import Repositories
 from binance_monitor.notify.summary import AccountView, render_summary
@@ -31,7 +33,7 @@ class PinnedSummary:
         publisher: MessagePublisher,
         symbol_info: Callable[[str], SymbolInfo],
         *,
-        min_interval: float = 3.0,
+        min_interval: float = 10.0,  # edits share the group's ~20 msg/min budget with posts
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._repos = repos
@@ -56,6 +58,11 @@ class PinnedSummary:
                 await self.update()
             except asyncio.CancelledError:
                 raise
+            except (TelegramNetworkError, TelegramRetryAfter) as exc:
+                # Transient: retry on the next iteration (after min_interval) even if nothing
+                # else changes, so the pinned message does not stay stale.
+                log.warning("pinned message update failed, will retry: %s", exc.message)
+                self._dirty.set()
             except Exception:
                 log.exception("pinned message update failed")
 

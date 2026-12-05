@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 
 _MIGRATION_RE = re.compile(r"^(\d+)_.*\.sql$")
 
+WAL_SIZE_LIMIT_BYTES = 1024 * 1024
+
 
 class Database:
     """One shared aiosqlite connection. Multi-statement writes use :meth:`transaction`."""
@@ -39,6 +41,8 @@ class Database:
         await self._conn.execute("PRAGMA journal_mode=WAL")
         await self._conn.execute("PRAGMA synchronous=NORMAL")
         await self._conn.execute("PRAGMA foreign_keys=ON")
+        # Truncate the WAL back to <= 1 MB after checkpoints instead of keeping its peak size.
+        await self._conn.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT_BYTES}")
         await self._conn.commit()
 
     async def close(self) -> None:

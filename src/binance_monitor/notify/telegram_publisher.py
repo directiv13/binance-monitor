@@ -9,11 +9,13 @@ from typing import TypeVar
 
 from aiogram import Bot
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
+from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter
 
 log = logging.getLogger(__name__)
 
 T = TypeVar("T")
+
+NETWORK_RETRY_BASE_SECONDS = 1.0
 
 _GONE_MARKERS = (
     "message to edit not found",
@@ -35,6 +37,11 @@ class TelegramPublisher:
         self._send_lock = asyncio.Lock()  # keeps messages in order
 
     async def _with_retry(self, call: Callable[[], Awaitable[T]], attempts: int = 4) -> T:
+        """Retry on flood control (sleep as told) and on network errors (1 s, 2 s, 4 s).
+
+        A network error after Telegram already accepted a ``send`` can, rarely, duplicate the
+        message on retry; that is preferred over losing it.
+        """
         for attempt in range(attempts):
             try:
                 return await call()
@@ -43,6 +50,12 @@ class TelegramPublisher:
                     raise
                 log.warning("Telegram flood control: sleeping %ss", exc.retry_after)
                 await asyncio.sleep(exc.retry_after + 0.5)
+            except TelegramNetworkError as exc:
+                if attempt == attempts - 1:
+                    raise
+                delay = NETWORK_RETRY_BASE_SECONDS * 2**attempt
+                log.warning("Telegram network error, retrying in %ss: %s", delay, exc.message)
+                await asyncio.sleep(delay)
         raise RuntimeError("unreachable")  # pragma: no cover
 
     async def send(self, text: str, *, disable_notification: bool = False) -> int:
