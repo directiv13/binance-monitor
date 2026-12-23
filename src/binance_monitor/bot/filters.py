@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 
 # Private-only commands (the group gets a "please DM me" reply for these).
 PRIVATE_ONLY_RE = (
-    r"^/(add[_-]account|accounts|remove[_-]account|subscribe|unsubscribe|test[_-]push)"
+    r"^/(add[_-]account|accounts|remove[_-]account|users|subscribe|unsubscribe|test[_-]push)"
     r"(@\w+)?(\s|$)"
 )
 ACCOUNT_NAME_RE = re.compile(r"[A-Za-z0-9_-]{1,32}")

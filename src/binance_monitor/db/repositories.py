@@ -90,12 +90,21 @@ class AccountRepository:
 
 
 class Subscriber:
-    __slots__ = ("active", "pushover_key", "telegram_user_id")
+    __slots__ = ("active", "created_at", "pushover_key", "telegram_user_id")
 
-    def __init__(self, telegram_user_id: int, pushover_key: str, active: bool) -> None:
+    def __init__(
+        self, telegram_user_id: int, pushover_key: str, active: bool, created_at: str
+    ) -> None:
         self.telegram_user_id = telegram_user_id
         self.pushover_key = pushover_key
         self.active = active
+        self.created_at = created_at
+
+
+def _subscriber(row: aiosqlite.Row) -> Subscriber:
+    return Subscriber(
+        row["telegram_user_id"], row["pushover_key"], bool(row["active"]), row["created_at"]
+    )
 
 
 class SubscriberRepository:
@@ -125,15 +134,20 @@ class SubscriberRepository:
             "SELECT * FROM subscribers WHERE telegram_user_id = ?", (telegram_user_id,)
         ) as c:
             row = await c.fetchone()
-        if row is None:
-            return None
-        return Subscriber(row["telegram_user_id"], row["pushover_key"], bool(row["active"]))
+        return _subscriber(row) if row else None
+
+    async def list_all(self) -> list[Subscriber]:
+        """Active and inactive subscribers, oldest first."""
+        async with self._db.conn.execute(
+            "SELECT * FROM subscribers ORDER BY created_at, telegram_user_id"
+        ) as c:
+            return [_subscriber(r) async for r in c]
 
     async def list_active(self) -> list[Subscriber]:
         async with self._db.conn.execute(
             "SELECT * FROM subscribers WHERE active = 1 ORDER BY telegram_user_id"
         ) as c:
-            return [Subscriber(r["telegram_user_id"], r["pushover_key"], True) async for r in c]
+            return [_subscriber(r) async for r in c]
 
     async def mark_inactive(self, telegram_user_id: int) -> None:
         async with self._db.transaction() as conn:

@@ -84,6 +84,7 @@ All commands work **in private chat only**. In the group the bot only posts; if 
 | `/add-account <name> <api_key> <secret>` | Deletes your message immediately, validates the name (`[A-Za-z0-9_-]{1,32}`, unique), checks the credentials with a signed Binance call, stores them Fernet-encrypted and starts monitoring. If Binance rejects them, you get the Binance error and nothing is stored. The reply never contains the key or secret. |
 | `/accounts` | Account names, status (`connected` / `error` / `connecting`) and when each was added |
 | `/remove-account <name>` | Stops the monitor and deletes the account's stored data |
+| `/users` | Pushover subscribers: Telegram user id, `active` / `inactive` and when each subscribed. Keys are never shown |
 
 Non-admins get "not allowed" and the attempt is logged.
 

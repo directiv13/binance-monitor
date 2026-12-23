@@ -36,6 +36,7 @@ def build_router(admin: AdminHandlers, user: UserHandlers) -> Router:
     private.message.register(admin.add_account, Command("add-account", "add_account"))
     private.message.register(admin.accounts, Command("accounts"))
     private.message.register(admin.remove_account, Command("remove-account", "remove_account"))
+    private.message.register(admin.users, Command("users"))
 
     group = Router(name="group")
     group.message.filter(F.chat.type != ChatType.PRIVATE)

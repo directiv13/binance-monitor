@@ -205,10 +205,40 @@ async def test_admin_only_commands_deny_others(env: Env) -> None:
     for handler, text in [
         (env.admin.accounts, "/accounts"),
         (env.admin.remove_account, "/remove-account x"),
+        (env.admin.users, "/users"),
     ]:
         m = msg(text, user_id=USER)
         await handler(m)
         assert replies(m) == NOT_ALLOWED
+
+
+# ------------------------------------------------------------------ /users
+
+
+async def test_users_lists_active_and_inactive_without_keys(env: Env) -> None:
+    m0 = msg("/users")
+    await env.admin.users(m0)
+    assert "No users" in replies(m0)
+
+    await env.repos.subscribers.upsert(10, "secretkey-a")
+    await env.repos.subscribers.upsert(11, "secretkey-b")
+    await env.repos.subscribers.mark_inactive(11)
+    m = msg("/users")
+    await env.admin.users(m)
+    text = replies(m)
+    assert "Users: 2" in text and "10 — active" in text and "11 — inactive" in text
+    assert "secretkey" not in text
+
+
+async def test_users_long_list_is_split_on_line_boundaries(env: Env) -> None:
+    for user_id in range(1000, 1150):
+        await env.repos.subscribers.upsert(user_id, "k")
+    m = msg("/users")
+    await env.admin.users(m)
+    parts = [str(c.args[0]) for c in m.answer.call_args_list]
+    assert len(parts) > 1 and all(len(part) <= 4096 for part in parts)
+    lines = "\n".join(parts).split("\n")
+    assert len(lines) == 151 and all(line.startswith("• ") for line in lines[1:])
 
 
 # ------------------------------------------------------------------ /subscribe, /unsubscribe
@@ -260,10 +290,11 @@ async def test_help_hides_admin_commands_from_non_admins(env: Env) -> None:
     await env.user.start(user_msg)
     for command in ("/add-account", "/accounts", "/remove-account"):
         assert command not in replies(user_msg)
+    assert "/users" not in replies(user_msg)
 
     admin_msg = msg("/help", user_id=ADMIN)
     await env.user.start(admin_msg)
-    for command in ("/add-account", "/accounts", "/remove-account", "/test-push"):
+    for command in ("/add-account", "/accounts", "/remove-account", "/users", "/test-push"):
         assert command in replies(admin_msg)
 
 
@@ -370,6 +401,16 @@ async def test_routing_private_underscore_command_and_non_admin(env: Env, routed
     await feed(dp, bot, "/accounts", user_id=USER, chat_type="private")
     sent = [d["text"] for n, d in rec.calls if n == "SendMessage"]
     assert sent == [NOT_ALLOWED]
+
+
+async def test_routing_users(env: Env, routed: Any) -> None:
+    dp, bot, rec = routed
+    await feed(dp, bot, "/users", user_id=ADMIN, chat_type="private")
+    await feed(dp, bot, "/users", user_id=ADMIN, chat_type="supergroup")
+    assert [d["text"] for n, d in rec.calls if n == "SendMessage"] == [
+        "No users are subscribed yet.",
+        "Please DM me for this command.",
+    ]
 
 
 @pytest.mark.parametrize("command", ["/test-push", "/test_push"])

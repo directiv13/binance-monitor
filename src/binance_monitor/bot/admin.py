@@ -1,4 +1,4 @@
-"""Admin commands (private chat, ADMIN_IDS only): add / list / remove Binance accounts."""
+"""Admin commands (private chat, ADMIN_IDS only): manage Binance accounts, list users."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from binance_monitor.bot.filters import (
 )
 from binance_monitor.crypto import Crypto, mask
 from binance_monitor.db.repositories import DuplicateAccountError, Repositories
+from binance_monitor.notify.summary import TELEGRAM_LIMIT
 
 log = logging.getLogger(__name__)
 
@@ -140,3 +141,25 @@ class AdminHandlers:
         self._on_state_changed()
         log.info("account '%s' removed by %s", account.name, user_id_of(message))
         await message.answer(f"🗑 Account '{account.name}' removed; monitoring stopped.")
+
+    # ------------------------------------------------------------------ /users
+
+    async def users(self, message: Message) -> None:
+        if not self._is_admin(message):
+            await self._deny(message, "users")
+            return
+        subscribers = await self._repos.subscribers.list_all()
+        if not subscribers:
+            await message.answer("No users are subscribed yet.")
+            return
+        # Never include the Pushover keys: they let anyone push to the user's devices.
+        text = f"Users: {len(subscribers)}"
+        for s in subscribers:
+            state = "active" if s.active else "inactive"
+            line = f"• {s.telegram_user_id} — {state} (subscribed {s.created_at} UTC)"
+            if len(text) + 1 + len(line) > TELEGRAM_LIMIT:
+                await message.answer(text)
+                text = line
+            else:
+                text += "\n" + line
+        await message.answer(text)

@@ -26,7 +26,8 @@ ADMIN_HELP_TEXT = (
     "\n\nAdmin commands:\n"
     "/add-account <name> <api_key> <secret> — start monitoring a Binance account\n"
     "/accounts — list accounts and their status\n"
-    "/remove-account <name> — stop monitoring and delete an account"
+    "/remove-account <name> — stop monitoring and delete an account\n"
+    "/users — list Pushover subscribers"
 )
 
 TEST_PUSH_TITLE = "Binance monitor: test"
